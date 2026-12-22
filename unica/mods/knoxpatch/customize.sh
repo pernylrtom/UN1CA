@@ -27,8 +27,32 @@ APPLY_PATCH "system" "system/framework/knoxsdk.jar" \
 SMALI_PATCH "system" "system/framework/samsungkeystoreutils.jar" \
     "smali/com/samsung/android/security/keystore/AttestParameterSpec.smali" "return" \
     'isVerifiableIntegrity()Z' 'true'
-APPLY_PATCH "system" "system/framework/services.jar" \
-    "$MODPATH/services.jar/0001-Bypass-ICD-verification.patch"
+# Upstream 0001-Bypass-ICD-verification.patch does not apply cleanly to this
+# firmware rev (different register allocation / constructor shape), so apply
+# its semantic equivalent: always take the branch in
+# AttestationUtils.constructAttestationArguments that adds the verifiable
+# integrity attestation parameter (0x700008fe), regardless of the
+# mVerifiableIntegrity flag callers pass in.
+DECODE_APK "system" "system/framework/services.jar"
+APKTOOL_DIR_ABS="$APKTOOL_DIR" python3 - <<'PYEOF'
+import os, sys
+path = os.path.join(
+    os.environ["APKTOOL_DIR_ABS"],
+    "system/framework/services.jar/smali_classes2/com/samsung/android/security/keystore/AttestationUtils.smali",
+)
+data = open(path).read()
+old = "    iget-boolean v0, p1, Lcom/samsung/android/security/keystore/AttestParameterSpec;->mVerifiableIntegrity:Z"
+new = "    const/4 v0, 0x1"
+if old in data:
+    assert data.count(old) == 1 and "0x700008fe" in data, "unexpected AttestationUtils shape"
+    open(path, "w").write(data.replace(old, new))
+    print("ICD bypass: forced verifiable-integrity branch in AttestationUtils")
+elif new in data:
+    print("ICD bypass: already applied, skipping")
+else:
+    print("ERROR: mVerifiableIntegrity iget not found in AttestationUtils.smali", file=sys.stderr)
+    sys.exit(1)
+PYEOF
 
 # Disable SAK in DarManagerService
 SMALI_PATCH "system" "system/framework/services.jar" \
