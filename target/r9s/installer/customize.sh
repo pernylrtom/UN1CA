@@ -1,22 +1,48 @@
 BL_OK=false
 CP_OK=false
 
-LOG "- Downloading BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"
-if DOWNLOAD_FILE \
-    "https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5" \
-    "$TMP_DIR/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"; then
+# Prefer the newest BL/CP bundled with the local firmware (they match the
+# AP/CSC build number MQB118533776) over the mirror's older SIGYI3/SIGYI1
+# packages. Fall back to the mirror when the local files aren't available.
+FW_LOCAL="${UNICA_FIRMWARE_PATH:-${FW_DIR:-}}"
+
+fetch_bl_cp()
+{
+    local kind="$1"
+    local local_glob mirror_url mirror_name local_file
+
+    if [ "$kind" = "BL" ]; then
+        local_glob="BL_G990EXXSPHZL1_*.tar.md5"
+        mirror_url="https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"
+        mirror_name="BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"
+    else
+        local_glob="CP_G990EXXSPHZL1_*.tar.md5"
+        mirror_url="https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"
+        mirror_name="CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"
+    fi
+
+    if [ -n "$FW_LOCAL" ] && [ -d "$FW_LOCAL" ]; then
+        local_file="$(ls -1t "$FW_LOCAL"/$local_glob 2>/dev/null | head -n 1)"
+        if [ -n "$local_file" ] && [ -f "$local_file" ]; then
+            LOG "- Using local $kind package: $(basename "$local_file")"
+            cp -a "$local_file" "$TMP_DIR/" && return 0
+        fi
+    fi
+
+    LOG "- Downloading $mirror_name"
+    DOWNLOAD_FILE "$mirror_url" "$TMP_DIR/$mirror_name"
+}
+
+if fetch_bl_cp BL; then
     BL_OK=true
 else
-    LOGW "Failed to download BL package — bootloader/vbmeta patch will be skipped"
+    LOGW "Failed to obtain BL package — bootloader/vbmeta patch will be skipped"
 fi
 
-LOG "- Downloading CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"
-if DOWNLOAD_FILE \
-    "https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5" \
-    "$TMP_DIR/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"; then
+if fetch_bl_cp CP; then
     CP_OK=true
 else
-    LOGW "Failed to download CP package — modem patch will be skipped"
+    LOGW "Failed to obtain CP package — modem patch will be skipped"
 fi
 
 if ! $BL_OK && ! $CP_OK; then
