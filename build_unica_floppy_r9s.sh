@@ -199,14 +199,19 @@ echo "[*] Injecting Floppy v2.0.0 kernel + all Apex mods into target-files..."
 
 INJECT_WORK="$(mktemp -d)"
 mkdir -p "$INJECT_WORK/kernel"
-unzip -o "$TARGET_ZIP" -d "$INJECT_WORK" >/dev/null 2>&1
+unzip -o "$TARGET_ZIP" -d "$INJECT_WORK" >"$OUT_BASE/build_tmp/unzip_target.log" 2>&1 || true
+if [ ! -f "$INJECT_WORK/META-INF/com/google/android/updater-script" ]; then
+    echo "ERROR: failed to extract flashable zip (see unzip_target.log)" >&2
+    tail -20 "$OUT_BASE/build_tmp/unzip_target.log" >&2
+    exit 1
+fi
 
 # Remove stock kernel images
 rm -f "$INJECT_WORK/boot.img" "$INJECT_WORK/vendor_boot.img" "$INJECT_WORK/dtbo.img" "$INJECT_WORK/dt.img" "$INJECT_WORK/init_boot.img" "$INJECT_WORK/recovery.img"
 
 # Copy Floppy images
 echo "[*] Copying Floppy kernel images..."
-unzip -o "$FLOPPY_ZIP" "Image" "vendor_boot.img" "dtbo_r9s.img" -d "$INJECT_WORK/kernel/" >/dev/null 2>&1
+unzip -o "$FLOPPY_ZIP" "Image" "vendor_boot.img" "dtbo_r9s.img" -d "$INJECT_WORK/kernel/" >/dev/null 2>&1 || true
 cp -a "$INJECT_WORK/kernel/vendor_boot.img" "$INJECT_WORK/vendor_boot.img"
 cp -a "$INJECT_WORK/kernel/dtbo_r9s.img" "$INJECT_WORK/dtbo.img"
 
@@ -215,7 +220,7 @@ STOCK_BOOT=""
 if [ -f "$FW_PATH/kernel/boot.img" ]; then
     STOCK_BOOT="$FW_PATH/kernel/boot.img"
 fi
-if [ -n "$STOCK_BOOT" ] && [ -f "$INJECT_WORK/Image" ]; then
+if [ -n "$STOCK_BOOT" ] && [ -f "$INJECT_WORK/kernel/Image" ]; then
     echo "[*] Repacking boot.img with Floppy Image + stock ramdisk..."
     RB_DIR="$(mktemp -d)"
     UNPACK_OUT="$("$OUT_BASE/tools/bin/unpack_bootimg" --boot_img "$STOCK_BOOT" --out "$RB_DIR" 2>&1)" || true
@@ -233,7 +238,7 @@ if [ -n "$STOCK_BOOT" ] && [ -f "$INJECT_WORK/Image" ]; then
         [ -f "$RB_DIR/boot.img-cmdline" ] && CMDLINE="$(cat "$RB_DIR/boot.img-cmdline")"
         OS_VER="$(grep "os version:" <<<"$UNPACK_OUT" | awk '{print $3}')"
         OS_PATCH="$(grep "os patch level:" <<<"$UNPACK_OUT" | awk '{print $4}')"
-        MKARGS=(--kernel "$INJECT_WORK/Image" --ramdisk "$RAMDISK" --cmdline "$CMDLINE")
+        MKARGS=(--kernel "$INJECT_WORK/kernel/Image" --ramdisk "$RAMDISK" --cmdline "$CMDLINE")
         if [ -n "$OS_VER" ]; then MKARGS+=(--os_version "$OS_VER"); fi
         if [ -n "$OS_PATCH" ]; then MKARGS+=(--os_patch_level "$OS_PATCH"); fi
         if [ "$HDR_VER" == "3" ] || [ "$HDR_VER" == "4" ]; then
@@ -282,7 +287,7 @@ fi
 if [ -n "$VULKAN_ZIP" ] && [ -f "$VULKAN_ZIP" ]; then
     echo "[*] Embedding Vulkan GPU driver..."
     VULKAN_WORK="$(mktemp -d)"
-    unzip -o "$VULKAN_ZIP" -d "$VULKAN_WORK" >/dev/null 2>&1
+    unzip -o "$VULKAN_ZIP" -d "$VULKAN_WORK" >/dev/null 2>&1 || true
     mkdir -p "$INJECT_WORK/system/vendor/lib64/hw"
     cp -a "$VULKAN_WORK/system/vendor/lib64/hw/vulkan.mali.so" "$INJECT_WORK/system/vendor/lib64/hw/" 2>/dev/null || true
     cp -a "$VULKAN_WORK/system/vendor/lib64/libgralloctypes.so" "$INJECT_WORK/system/vendor/lib64/" 2>/dev/null || true
@@ -296,7 +301,7 @@ fi
 if [ -n "$RECOVERY_ZIP" ] && [ -f "$RECOVERY_ZIP" ]; then
     echo "[*] Embedding OrangeFox Recovery..."
     REC_WORK="$(mktemp -d)"
-    unzip -o "$RECOVERY_ZIP" "recovery.img" -d "$REC_WORK" >/dev/null 2>&1
+    unzip -o "$RECOVERY_ZIP" "recovery.img" -d "$REC_WORK" >/dev/null 2>&1 || true
     if [ -f "$REC_WORK/recovery.img" ]; then
         cp -a "$REC_WORK/recovery.img" "$INJECT_WORK/recovery.img"
         "$OUT_BASE/tools/bin/avbtool" add_hash_footer \
@@ -361,7 +366,18 @@ package_extract_file("system/vendor/lib64/libcxx.so", /system/vendor/lib64/libcx
 '
     fi
     if [ -n "$KERNEL_OPS" ]; then
-        sed -i "s|^set_progress(1.000000);|${KERNEL_OPS}set_progress(1.000000);|" "$UPDATER"
+        KERNEL_OPS_RAW="$KERNEL_OPS" python3 - "$UPDATER" <<'PYEOF'
+import os, sys
+path = sys.argv[1]
+ops = os.environ.get("KERNEL_OPS_RAW", "")
+data = open(path).read()
+target = "set_progress(1.000000);"
+if target not in data:
+    print("ERROR: set_progress(1.000000); not found in updater-script", file=sys.stderr)
+    sys.exit(1)
+data = data.replace(target, ops + target, 1)
+open(path, "w").write(data)
+PYEOF
         echo "[+] Updater-script patched with kernel/recovery/vulkan flashing."
     fi
 fi
@@ -371,7 +387,7 @@ echo "[*] Repacking flashable zip..."
 ROM_UNSIGNED="$OUT_BASE/build_tmp/rom_unsigned.zip"
 mkdir -p "$(dirname "$ROM_UNSIGNED")"
 cd "$INJECT_WORK"
-7z a -tzip -mx=3 -mmt=$(nproc) -mtc=off -mtm=off "$ROM_UNSIGNED" -r * >/dev/null 2>&1
+7z a -tzip -mx=3 -mmt=$(nproc) -mtc=off -mtm=off "$ROM_UNSIGNED" -r * >"$OUT_BASE/build_tmp/7z_repack.log" 2>&1 || { echo "ERROR: 7z repack failed (see 7z_repack.log)" >&2; tail -20 "$OUT_BASE/build_tmp/7z_repack.log" >&2; exit 1; }
 cd "$SRC_DIR"
 
 # Sign
