@@ -1,0 +1,14 @@
+# Privacy Dashboard - permission access monitoring
+service privacydashd /system/bin/sh /system/etc/init/privacydash_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start privacydashd
+
+on property:sys.privacydash.enabled=1
+    start privacydashd
+
+on property:sys.privacydash.enabled=0
+    stop privacydashd

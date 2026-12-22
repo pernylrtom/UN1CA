@@ -1,0 +1,4 @@
+id=vulkanr49
+name=Vulkan Mali-G78 r49p1 Driver
+author=UN1CA-Apex
+description=Exynos Valhall GPU Driver r49p1 - Vulkan 1.3 support, improved game performance, HDR emulation, shader cache optimizations.

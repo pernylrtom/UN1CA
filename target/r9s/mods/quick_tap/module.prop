@@ -1,0 +1,4 @@
+id=quick_tap
+name=Quick Tap
+author=UN1CA-Apex (ported from Pixel)
+description=Quick Tap - double-tap the back of your phone to trigger actions: screenshot, flashlight, play/pause, or open app. Uses accelerometer and gyroscope.

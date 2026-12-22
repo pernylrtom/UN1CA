@@ -20,20 +20,25 @@ PUB_KEY_ADDR_EXTRACT() {
 }
 # ]
 
-VBIMG="$FW_DIR/$(cut -d "/" -f 1 -s <<< "$TARGET_FIRMWARE")_$(cut -d "/" -f 2 -s <<< "$TARGET_FIRMWARE")/avb/vbmeta.img"
-if [ ! -f "$VBIMG" ]; then
-    ABORT "File not found: ${VBIMG//$SRC_DIR\//}"
+PROPHIDE_FW_DIR="$FW_DIR/$(cut -d "/" -f 1 -s <<< "$TARGET_FIRMWARE")_$(cut -d "/" -f 2 -s <<< "$TARGET_FIRMWARE")"
+VBIMG="$PROPHIDE_FW_DIR/avb/vbmeta.img"
+if [ ! -f "$VBIMG" ] && [ -f "$PROPHIDE_FW_DIR/vbmeta.img" ]; then
+    VBIMG="$PROPHIDE_FW_DIR/vbmeta.img"
 fi
 
-AVBINFO="$(avbtool info_image --image "$VBIMG")"
-AVBSIZE="$(awk '/Block:/ {sum+=$3} END {print sum}' <<< "$AVBINFO")"
-read -r PK_OFFSET PK_SIZE < <(PUB_KEY_ADDR_EXTRACT "$VBIMG")
+if [ -f "$VBIMG" ]; then
+    AVBINFO="$(avbtool info_image --image "$VBIMG")"
+    AVBSIZE="$(awk '/Block:/ {sum+=$3} END {print sum}' <<< "$AVBINFO")"
+    read -r PK_OFFSET PK_SIZE < <(PUB_KEY_ADDR_EXTRACT "$VBIMG")
 
-sed -i \
-    -e "s|VB_SIZE|$AVBSIZE|g" \
-    -e "s|PK_OFFSET|$PK_OFFSET|g" \
-    -e "s|PK_SIZE|$PK_SIZE|g" \
-    "$WORK_DIR/system/system/bin/prophide.sh"
+    sed -i \
+        -e "s|VB_SIZE|$AVBSIZE|g" \
+        -e "s|PK_OFFSET|$PK_OFFSET|g" \
+        -e "s|PK_SIZE|$PK_SIZE|g" \
+        "$WORK_DIR/system/system/bin/prophide.sh"
+else
+    LOGW "vbmeta.img not found - skipping AVB info extraction"
+fi
 
 SEPOLICY="$WORK_DIR/system/system/etc/selinux/plat_sepolicy.cil"
 

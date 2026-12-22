@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <!-- Denylist Samsung telemetry and diagnostic packages -->
+    <package name="com.samsung.android.deviceloversvc" />
+    <package name="com.samsung.android.diagmonagent" />
+    <package name="com.samsung.android.knox.containercore" />
+    <package name="com.samsung.android.knox.license" />
+    <package name="com.samsung.android.knox.cta" />
+    <package name="com.samsung.android.sdm.sdmagent" />
+    <package name="com.samsung.android.usertd" />
+    <package name="com.samsung.android.wlanmanager" />
+</permissions>

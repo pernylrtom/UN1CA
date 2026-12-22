@@ -1,0 +1,4 @@
+id=applocker
+name=App Locker
+author=UN1CA-Apex (ported from LineageOS / Pixel Experience)
+description=App Locker - lock individual apps with fingerprint, face unlock, or PIN. Prevents unauthorized access to private apps like Gallery, Messages, Banking.

@@ -1,0 +1,4 @@
+id=scramblpin
+name=Scramble PIN
+author=UN1CA-Apex (ported from GrapheneOS)
+description=Scramble PIN - randomizes the position of digits on the lock screen PIN entry. Prevents smudge attacks and shoulder surfing.

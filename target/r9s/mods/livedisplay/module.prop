@@ -1,0 +1,4 @@
+id=livedisplay
+name=LiveDisplay
+author=UN1CA-Apex (ported from LineageOS)
+description=LiveDisplay - adjusts color temperature based on time of day. Reduces blue light at night for better sleep and eye comfort. Includes reading mode and outdoor mode.

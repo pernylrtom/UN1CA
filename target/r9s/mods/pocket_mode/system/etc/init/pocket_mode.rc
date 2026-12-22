@@ -1,0 +1,14 @@
+# Pocket Mode - prevent accidental touches
+service pocketmoded /system/bin/sh /system/etc/init/pocket_mode_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start pocketmoded
+
+on property:sys.pocket_mode.enabled=1
+    start pocketmoded
+
+on property:sys.pocket_mode.enabled=0
+    stop pocketmoded

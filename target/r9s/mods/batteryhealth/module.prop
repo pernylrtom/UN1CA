@@ -1,0 +1,4 @@
+id=batteryhealth
+name=Battery Health Monitor
+author=UN1CA-Apex (ported from Pixel)
+description=Battery Health Monitor - track battery wear level, charging cycles, temperature history, and estimated capacity. Alerts on degradation.

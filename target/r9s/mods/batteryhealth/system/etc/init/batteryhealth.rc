@@ -1,0 +1,14 @@
+# Battery Health Monitor - track wear and cycles
+service batteryhealthd /system/bin/sh /system/etc/init/batteryhealth_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start batteryhealthd
+
+on property:sys.batteryhealth.enabled=1
+    start batteryhealthd
+
+on property:sys.batteryhealth.enabled=0
+    stop batteryhealthd

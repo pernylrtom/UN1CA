@@ -1,0 +1,4 @@
+id=networkturbo
+name=Network Turbo
+author=UN1CA-Apex
+description=Network Turbo: TCP BBR congestion control, Wi-Fi 6E optimization, 5G band prioritization, DNS over HTTPS, and socket buffer tuning.

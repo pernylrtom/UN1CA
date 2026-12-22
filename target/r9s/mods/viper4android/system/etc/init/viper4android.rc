@@ -1,0 +1,14 @@
+# ViPER4Android FX - Audio processing service
+service viper4audioserver /system/bin/sh /system/etc/init/viper4android_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start viper4audioserver
+
+on property:sys.v4a.enabled=1
+    start viper4audioserver
+
+on property:sys.v4a.enabled=0
+    stop viper4audioserver

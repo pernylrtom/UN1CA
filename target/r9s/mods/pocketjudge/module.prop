@@ -1,0 +1,4 @@
+id=pocketjudge
+name=Pocket Judge
+author=UN1CA-Apex (ported from Pixel)
+description=Pocket Judge - intelligent pocket detection using proximity, light, accelerometer, and grip sensors. Prevents false unlocks and pocket dials with ML-like heuristics.

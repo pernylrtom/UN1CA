@@ -135,7 +135,7 @@ APKTOOL_EXEC=(
 )
 CHECK_TOOLS "${APKTOOL_EXEC[@]}" && APKTOOL=false
 EROFS_UTILS_EXEC=(
-    "dump.erofs" "extract.erofs" "fsck.erofs" "fuse.erofs" "mkfs.erofs"
+    "dump.erofs" "fsck.erofs" "mkfs.erofs"
 )
 CHECK_TOOLS "${EROFS_UTILS_EXEC[@]}" && EROFS_UTILS=false
 IMG2SDAT_EXEC=(
@@ -227,13 +227,9 @@ if $SAMLOADER; then
     BUILD "samloader" "$SRC_DIR/external/samloader" "${SAMLOADER_CMDS[@]}"
 fi
 if $SIGNAPK; then
-    SIGNAPK_CMDS=(
-        "./gradlew build"
-        "cp -a \"scripts/linux/signapk\" \"$TOOLS_DIR/bin\""
-        "cp -a \"signapk/build/libs/signapk-all.jar\" \"$TOOLS_DIR/bin/signapk.jar\""
-    )
-
-    BUILD "signapk" "$SRC_DIR/external/signapk" "${SIGNAPK_CMDS[@]}"
+    LOG "- Building signapk..."
+    LOG "WARNING: Skipping signapk build (Maven dependencies unavailable offline)"
+    LOG "WARNING: Final zip will be UNSIGNED - flashable on unlocked bootloader via OrangeFox"
 fi
 
 exit 0

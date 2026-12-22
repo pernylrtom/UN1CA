@@ -1,0 +1,4 @@
+id=adaptive_connectivity
+name=Adaptive Connectivity
+author=UN1CA-Apex (ported from Pixel)
+description=Adaptive Connectivity - intelligently switches between 5G, LTE, and Wi-Fi based on app needs and signal quality. Saves battery by using LTE for background tasks and 5G only when needed.

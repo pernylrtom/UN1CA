@@ -1,0 +1,4 @@
+id=performance
+name=Performance & Battery Life Optimizations
+author=pernylrtom
+description=Max performance and battery life: optimized ART, disabled telemetry, reduced logging, I/O scheduler tuning.

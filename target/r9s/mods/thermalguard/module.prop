@@ -1,0 +1,4 @@
+id=thermalguard
+name=ThermalGuard Smart Control
+author=UN1CA-Apex
+description=ThermalGuard: intelligent thermal management with custom throttle curves, per-app thermal profiles, and adaptive cooling for Exynos 2100.

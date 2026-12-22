@@ -1,0 +1,14 @@
+# Pocket Judge - intelligent pocket detection
+service pocketjudged /system/bin/sh /system/etc/init/pocketjudge_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start pocketjudged
+
+on property:sys.pocketjudge.enabled=1
+    start pocketjudged
+
+on property:sys.pocketjudge.enabled=0
+    stop pocketjudged

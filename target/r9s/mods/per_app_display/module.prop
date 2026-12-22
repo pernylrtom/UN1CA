@@ -1,0 +1,4 @@
+id=per_app_display
+name=Per-App Display Settings
+author=UN1CA-Apex (ported from crDroid / Evolution X)
+description=Per-App Display Settings - set custom display size (DPI), refresh rate, and color mode per application. Games get 120Hz, reading apps get warm color temperature.
