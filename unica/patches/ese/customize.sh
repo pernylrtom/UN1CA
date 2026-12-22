@@ -137,13 +137,5 @@ else
     LOG_MISSING_PATCHES "SOURCE_SECURITY_CONFIG_ESE_COS_NAME" "TARGET_SECURITY_CONFIG_ESE_COS_NAME"
 fi
 
-# SEC_PRODUCT_FEATURE_SECURITY_SUPPORT_ESEK
-if ! $SOURCE_SECURITY_SUPPORT_ESEK && $TARGET_SECURITY_SUPPORT_ESEK; then
-    SET_PROP "system" "ro.security.ese.support_esek" "true"
-    APPLY_PATCH "system" "system/framework/framework.jar" "$MODPATH/esek/framework.jar/0001-Enable-SUPPORT_ESEK.patch"
-elif $SOURCE_SECURITY_SUPPORT_ESEK && ! $TARGET_SECURITY_SUPPORT_ESEK; then
-    SET_PROP "system" "ro.security.ese.support_esek" "false"
-    APPLY_PATCH "system" "system/framework/framework.jar" "$MODPATH/esek/framework.jar/0001-Disable-SUPPORT_ESEK.patch"
-fi
 
 unset -f LOG_MISSING_PATCHES

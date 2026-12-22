@@ -1,0 +1,42 @@
+diff --git a/lib/inode.c b/lib/inode.c
+index 7c876a9..c5a2a14 100644
+--- a/lib/inode.c
++++ b/lib/inode.c
+@@ -1005,11 +1005,14 @@ int erofs_droid_inode_fsconfig(struct erofs_inode *inode,
+ 		fspath = decorated;
+ 	}
+ 
+-	if (cfg.fs_config_file)
+-		canned_fs_config(fspath, S_ISDIR(st->st_mode),
+-				 cfg.target_out_path,
+-				 &uid, &gid, &mode, &inode->capabilities);
+-	else
++	if (cfg.fs_config_file) {
++		if (!canned_fs_config(fspath, S_ISDIR(st->st_mode),
++				      cfg.target_out_path,
++				      &uid, &gid, &mode, &inode->capabilities))
++			if (decorated)
++				free(decorated);
++			return 0;
++	} else
+ 		fs_config(fspath, S_ISDIR(st->st_mode),
+ 			  cfg.target_out_path,
+ 			  &uid, &gid, &mode, &inode->capabilities);
+diff --git a/src/core b/src/core
+--- a/src/core
++++ b/src/core
+@@ -1 +1 @@
+-Subproject commit fe1fa358238352040f26c32f1e0b708b48c844a6
++Subproject commit fe1fa358238352040f26c32f1e0b708b48c844a6-dirty
+diff --git a/src/logging b/src/logging
+--- a/src/logging
++++ b/src/logging
+@@ -1 +1 @@
+-Subproject commit 17379435dbe1c8e4d21fb18d1143a7dc7e1e0f7f
++Subproject commit 17379435dbe1c8e4d21fb18d1143a7dc7e1e0f7f-dirty
+diff --git a/src/selinux b/src/selinux
+--- a/src/selinux
++++ b/src/selinux
+@@ -1 +1 @@
+-Subproject commit befd9372d7a3afa73011455a6ec00da17cfcf6ea
++Subproject commit befd9372d7a3afa73011455a6ec00da17cfcf6ea-dirty

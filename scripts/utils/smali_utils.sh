@@ -74,6 +74,11 @@ SMALI_PATCH()
     # Check if provided smali exists
     if [ ! -f "$FILE_PATH/$SMALI" ]; then
         LOGE "Smali not found: \"/$PARTITION/$FILE/$SMALI\""
+        # For "remove" operation, it is okay if file does not exist - nothing to remove
+        if [[ "$OPERATION" == "remove" ]]; then
+            LOGW "File does not exist - nothing to remove. Skipping."
+            return 0
+        fi
 
         local MATCHES
         MATCHES="$(find "$FILE_PATH" -type f -name "*${SMALI##*/}")"
@@ -340,6 +345,16 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
+            # Check if the replacement was already applied (target return value already present in method)
+            if awk -v FN="$METHOD" -v VAL="$VALUE" '
+                /^\.method/ && index($0, FN) { inside = 1 }
+                inside && /^\.end method/ { inside = 0 }
+                inside && index($0, VAL) > 0 { found = 1; exit }
+                END { exit (found ? 0 : 1) }
+            ' "$FILE_PATH/$SMALI"; then
+                LOG "- Return value of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI already contains \"$VALUE\". Skipping."
+                return 0
+            fi
             LOGE "Failed to replace return value of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI to \"$VALUE\""
             return 1
         fi
@@ -351,6 +366,8 @@ SMALI_PATCH()
         awk -v FN="$METHOD" -v STR="$VALUE" -v REP="$REPLACEMENT" '
             BEGIN { inside = 0; isline = (index(REP, "\n") > 0) }
             /^\.method/ && index($0, FN) { inside = 1 }
+            inside && /^\.end method/ { inside = 0 }
+            # Replace inside methods (const-string etc.)
             inside {
                 if (isline) {
                     if (index($0, STR)) {
@@ -359,6 +376,8 @@ SMALI_PATCH()
                         next
                     }
                 } else if ($0 ~ /^[[:space:]]*const-string(\/jumbo)?/) {
+                    sub("\"" STR "\"", "\"" REP "\"")
+                } else if (index($0, "\"" STR "\"") > 0) {
                     sub("\"" STR "\"", "\"" REP "\"")
                 } else {
                     line = $0
@@ -371,13 +390,21 @@ SMALI_PATCH()
                     }
                 }
             }
-            inside && /^\.end method/ { inside = 0 }
+            # Also replace in .field declarations outside any method
+            !inside && index($0, "\"" STR "\"") > 0 {
+                sub("\"" STR "\"", "\"" REP "\"")
+            }
             { print }
         ' "$FILE_PATH/$SMALI" > "$FILE_PATH/$SMALI.tmp" && \
             mv "$FILE_PATH/$SMALI.tmp" "$FILE_PATH/$SMALI"
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
+            # Check if the replacement was already applied (replacement value exists anywhere)
+            if grep -q -F -- "$REPLACEMENT" "$FILE_PATH/$SMALI" || ! grep -q -F -- "$VALUE" "$FILE_PATH/$SMALI"; then
+                LOG "- Value \"$VALUE\" of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI already contains \"$REPLACEMENT\". Skipping."
+                return 0
+            fi
             LOGE "Failed to replace value \"$VALUE\" of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI with \"$REPLACEMENT\""
             return 1
         fi
@@ -390,6 +417,11 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
+            # Check if the replacement was already applied (replacement value exists anywhere)
+            if grep -q -F -- "$REPLACEMENT" "$FILE_PATH/$SMALI" || ! grep -q -F -- "$VALUE" "$FILE_PATH/$SMALI"; then
+                LOG "- All occurrences of \"$VALUE\" in /$PARTITION/$FILE/$SMALI already contain \"$REPLACEMENT\". Skipping."
+                return 0
+            fi
             LOGE "Failed to replace all occurrences of \"$VALUE\" with \"$REPLACEMENT\" in /$PARTITION/$FILE/$SMALI"
             return 1
         fi

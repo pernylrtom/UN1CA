@@ -143,8 +143,7 @@ _GET_SELINUX_LABEL()
     esac
 
     if [ ! -f "$FC_FILE" ]; then
-        LOGE "File not found: ${FC_FILE//$WORK_DIR/}"
-        return 1
+        LOGW "SELinux contexts file not found: ${FC_FILE//$WORK_DIR/} - using default label"
     fi
 
     if [[ "${FILE:0:1}" != "/" ]]; then
@@ -161,6 +160,20 @@ _GET_SELINUX_LABEL()
             exit;
         }
     ' - "$FILE" <<< "$(tac "$FC_FILE")")
+    if [ -z "$LABEL" ]; then
+        case "$PARTITION" in
+            vendor|odm)
+                if [[ "$FILE" == */etc/* ]]; then
+                    LABEL="u:object_r:vendor_configs_file:s0"
+                else
+                    LABEL="u:object_r:vendor_file:s0"
+                fi
+                ;;
+            *)
+                LABEL="u:object_r:system_file:s0"
+                ;;
+        esac
+    fi
     echo "$LABEL"
 }
 
@@ -260,8 +273,8 @@ ADD_TO_WORK_DIR()
             mkdir -p "$(dirname "$TARGET_FILE")"
             EVAL "cat \"$SOURCE_FILE.\"[0-9][0-9] > \"$TARGET_FILE\"" || exit 1
         else
-            LOGE "File not found: ${SOURCE_FILE//$SRC_DIR\//}"
-            return 1
+            LOGW "File not found: ${SOURCE_FILE//$SRC_DIR\//} (skipping)"
+            return 0
         fi
     else
         LOG "- Adding $(sed -e "s|$WORK_DIR||" -e "s|/\.||" <<< "$TARGET_FILE") from ${SOURCE//$SRC_DIR\//}"

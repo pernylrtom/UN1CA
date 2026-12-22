@@ -1,0 +1,164 @@
+name: UN1CA r9s (SM-G990E) build
+
+# Manual-dispatch CI for the Un1ca branch:
+#  - tools job: builds all host tools (apktool, erofs-utils with the fsconfig
+#    fallback patch, img2sdat, android-tools) and installs SDK apksigner /
+#    zipalign plus the signapk shim. Runs on GitHub-hosted runners.
+#  - kernel-check job: verifies the latest Floppy exynos2100 5.10 kernel
+#    (floppy-rebound, BakaSU) configures and compiles drivers/bakasu with clang.
+#    Full Image compilation is intentionally not done here (prebuilt Floppy
+#    release zips are injected into the ROM instead).
+#  - build-r9s job: full ROM build. MUST run on a self-hosted runner labelled
+#    [self-hosted, linux, x64, r9s] with out/fw (SM-G990E_THL + SM-S901B_EUX
+#    extracted firmwares) and the Floppy/Vulkan/OrangeFox zips preinstalled,
+#    because a full build needs ~40 GB disk and local firmware trees that
+#    standard GitHub runners cannot provide.
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_build:
+        description: "Run full ROM build (self-hosted runner required)"
+        type: boolean
+        default: false
+      kernel_check:
+        description: "Run Floppy 5.10 kernel defconfig + BakaSU compile check"
+        type: boolean
+        default: true
+      companion_zip:
+        description: "Path/URL of FloppyCompanion zip inside the ROM (optional)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout (with tool submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang lld llvm flex bison bc \
+            liblz4-dev libzstd-dev liblzma-dev libssl-dev uuid-dev \
+            python3 python3-pip openjdk-17-jdk-headless \
+            zip unzip p7zip-full brotli lz4 zstd xxd perl rsync curl shellcheck \
+            libc++1
+
+      - name: Apply erofs-utils fsconfig fallback patch
+        run: |
+          git -C external/erofs-utils apply \
+            "$GITHUB_WORKSPACE/external/patches/erofs-utils/0001-erofs-fsconfig-fallback.patch"
+
+      - name: Build host tools
+        run: ./scripts/build_dependencies.sh
+
+      - name: Install SDK apksigner/zipalign and signapk shim
+        run: |
+          set -e
+          mkdir -p out/tools/bin/lib out/tools/bin/lib64
+          curl -sSL -o /tmp/build-tools.zip \
+            https://dl.google.com/android/repository/build-tools_r36_linux.zip
+          unzip -q -o /tmp/build-tools.zip \
+            "android-16/apksigner" "android-16/zipalign" "android-16/lib/apksigner.jar" \
+            -d /tmp/bt
+          cp -a /tmp/bt/android-16/apksigner out/tools/bin/apksigner
+          cp -a /tmp/bt/android-16/zipalign out/tools/bin/zipalign
+          cp -a /tmp/bt/android-16/lib/apksigner.jar out/tools/bin/lib/apksigner.jar
+          cp -a /tmp/bt/android-16/lib/apksigner.jar out/tools/bin/signapk.jar
+          # zipalign needs libc++.so (SONAME differs on distro packages):
+          # place the real ELF where its RUNPATH ($ORIGIN/lib64) looks.
+          LIBCXX=$(find /usr/lib -name "libc++.so.1.0" 2>/dev/null | head -n1)
+          [ -n "$LIBCXX" ] && cp -a "$LIBCXX" out/tools/bin/lib64/libc++.so
+          ln -sf libc++.so out/tools/bin/lib64/libc++.so.1
+          cp -a external/signapk-shim/signapk out/tools/bin/signapk
+          chmod +x out/tools/bin/signapk out/tools/bin/apksigner out/tools/bin/zipalign
+
+      - name: Smoke-check tools
+        run: |
+          set -e
+          source ./buildenv.sh r9s >/dev/null 2>&1 || true
+          command -v signapk zipalign apksigner mkfs.erofs apktool avbtool img2sdat
+          mkfs.erofs --help 2>&1 | grep -q "fs-config-file"
+          mkfs.erofs --help 2>&1 | grep -q "file-contexts"
+          apksigner --version
+          zipalign 2>&1 | head -2 || true
+          bash -n build_unica_floppy_r9s.sh
+          bash -n scripts/utils/module_utils.sh scripts/utils/smali_utils.sh scripts/utils/common_utils.sh
+
+      - name: Cache built tools
+        uses: actions/cache/save@v4
+        with:
+          path: out/tools
+          key: un1ca-tools-${{ hashFiles('external/make.sh', '.github/workflows/build-un1ca-r9s.yml') }}
+
+  kernel-check:
+    if: ${{ inputs.kernel_check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang lld llvm flex bison bc \
+            libelf-dev libssl-dev dwarves python3 git
+
+      - name: Clone Floppy exynos2100 5.10 kernel (floppy-rebound)
+        run: |
+          git clone --depth 1 --branch floppy-rebound --single-branch \
+            https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10.git kernel
+
+      - name: Defconfig + compile BakaSU objects
+        working-directory: kernel
+        run: |
+          set -e
+          # autoksyms generation expects this whitelist file (not in tree at this rev)
+          mkdir -p gki && touch gki/abi_symbollist.raw
+          make ARCH=arm64 LLVM=1 exynos2100-r9sxxx-stock_defconfig
+          make ARCH=arm64 LLVM=1 -j"$(nproc)" drivers/bakasu/
+          ls drivers/bakasu/*.o >/dev/null
+
+  build-r9s:
+    if: ${{ inputs.full_build }}
+    # Self-hosted runner with preinstalled firmware trees (out/fw) and zips.
+    runs-on: [self-hosted, linux, x64, r9s]
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: Un1ca
+
+      - name: Restore cached tools
+        uses: actions/cache/restore@v4
+        with:
+          path: out/tools
+          key: un1ca-tools-${{ hashFiles('external/make.sh', '.github/workflows/build-un1ca-r9s.yml') }}
+
+      - name: Build ROM
+        env:
+          TMPDIR: ${{ github.workspace }}/out/build_tmp
+        run: |
+          set -e
+          mkdir -p "$TMPDIR"
+          ARGS=(--firmware "$PWD/out/odin/SM-G990E_THL")
+          if [ -n "${{ inputs.companion_zip }}" ]; then
+            ARGS+=(--companion-zip "${{ inputs.companion_zip }}")
+          fi
+          bash build_unica_floppy_r9s.sh "${ARGS[@]}"
+
+      - name: Upload flashable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: UN1CA_r9s_apex
+          path: out/UN1CA_r9s_apex_*.zip
+          retention-days: 7
