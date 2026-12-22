@@ -7,8 +7,6 @@
 # Sources config/build.conf, then buildenv.sh r9s, then runs make_rom.sh.
 # All UNICA_* variables from config/build.conf can be overridden via environment.
 
-set -euo pipefail
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------------------------------------------------------------------------
