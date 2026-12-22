@@ -483,6 +483,7 @@ DELETE_FROM_WORK_DIR()
 
 # DOWNLOAD_FILE "<url>" "<output path>"
 # Downloads the file from the provided URL and stores it in the desired output path.
+# Retries up to 3 times with exponential backoff on transient failures (TLS, network).
 DOWNLOAD_FILE()
 {
     _CHECK_NON_EMPTY_PARAM "URL" "$1" || return 1
@@ -490,10 +491,26 @@ DOWNLOAD_FILE()
 
     local URL="$1"
     local OUTPUT="$2"
+    local MAX_RETRIES=3
+    local DELAY=5
+    local ATTEMPT=1
 
     mkdir -p "$(dirname "$OUTPUT")"
-    curl -L -# -o "$OUTPUT" "$URL"
-    return $?
+
+    while [ "$ATTEMPT" -le "$MAX_RETRIES" ]; do
+        if curl -L --retry 2 --retry-delay 3 --retry-connrefused -# -o "$OUTPUT" "$URL" 2>/dev/null; then
+            return 0
+        fi
+        LOGW "Download attempt $ATTEMPT/$MAX_RETRIES failed for: $URL"
+        if [ "$ATTEMPT" -lt "$MAX_RETRIES" ]; then
+            sleep "$DELAY"
+            DELAY=$((DELAY * 2))
+        fi
+        ATTEMPT=$((ATTEMPT + 1))
+    done
+
+    LOGE "Download failed after $MAX_RETRIES attempts: $URL"
+    return 1
 }
 
 # EVAL <cmd>
