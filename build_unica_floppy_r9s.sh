@@ -33,13 +33,20 @@ SRC_DIR="/home/poly/Projects/UN1CA"
 OUT_BASE="$SRC_DIR/out"
 LOG_FILE="/tmp/opencode/unica_apex_build_$(date +%Y%m%d_%H%M%S).log"
 
-FIRMWARE=""
-FLOPPY_ZIP="/home/poly/Downloads/AyuGram Desktop/Floppy_v2.0.0-BakaSU-SUSFS-exynos2100-20261217-1136.zip"
-COMPANION_ZIP=""
-VULKAN_ZIP="/home/poly/Documents/Exynos_Valhall_GPUDriver-r49p1-cc2da1b-v1.0.0-1.zip"
-RECOVERY_ZIP="/home/poly/Documents/OrangeFox-R12.0_3_A12-Unofficial-r9s.zip"
-OUTPUT=""
-APPLY_APEX=true
+# Source central build config (overrides defaults via env vars)
+if [ -f "$SRC_DIR/config/build.conf" ]; then
+    # shellcheck source=/dev/null
+    source "$SRC_DIR/config/build.conf"
+fi
+
+# Allow CLI/env overrides to take precedence over config defaults
+FIRMWARE="${UNICA_FIRMWARE_PATH:-}"
+FLOPPY_ZIP="${UNICA_FLOPPY_ZIP:-/home/poly/Downloads/AyuGram Desktop/Floppy_v2.0.0-BakaSU-SUSFS-exynos2100-20261217-1136.zip}"
+COMPANION_ZIP="${UNICA_COMPANION_ZIP:-}"
+VULKAN_ZIP="${UNICA_VULKAN_ZIP:-/home/poly/Documents/Exynos_Valhall_GPUDriver-r49p1-cc2da1b-v1.0.0-1.zip}"
+RECOVERY_ZIP="${UNICA_RECOVERY_ZIP:-/home/poly/Documents/OrangeFox-R12.0_3_A12-Unofficial-r9s.zip}"
+OUTPUT="${UNICA_OUTPUT:-}"
+APPLY_APEX="${UNICA_APPLY_APEX:-true}"
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -409,6 +416,13 @@ else
     echo "It can still be flashed via OrangeFox Recovery on an unlocked bootloader."
     echo ""
     FINAL="$ROM_UNSIGNED"
+fi
+
+# ---- Built-in verification of the final flashable zip ----
+if [ "${UNICA_SKIP_VERIFY:-false}" != "true" ]; then
+    echo ""
+    log_step "VERIFY FINAL FLASHABLE ZIP"
+    verify_flashable_zip "$FINAL" || { echo "ERROR: flashable zip verification failed"; exit 1; }
 fi
 
 echo
