@@ -2,13 +2,11 @@
   <img loading="lazy" src="readme-res/banner.png"/>
 </h1>
 <p align="center">
-  <a href="https://github.com/salvogiangri/UN1CA/blob/sixteen/LICENSE"><img loading="lazy" src="https://img.shields.io/github/license/salvogiangri/UN1CA?style=for-the-badge&logo=github"/></a>
-  <a href="https://github.com/salvogiangri/UN1CA/commits/sixteen"><img loading="lazy" src="https://img.shields.io/github/last-commit/salvogiangri/UN1CA/sixteen?style=for-the-badge"/></a>
-  <a href="https://github.com/salvogiangri/UN1CA/stargazers"><img loading="lazy" src="https://img.shields.io/github/stars/salvogiangri/UN1CA?style=for-the-badge"/></a>
-  <a href="https://github.com/salvogiangri/UN1CA/actions/workflows/ci.yml"><img loading="lazy" src="https://img.shields.io/github/actions/workflow/status/salvogiangri/UN1CA/ci.yml?style=for-the-badge"/></a>
-  <a href="https://crowdin.com/project/UN1CA"><img loading="lazy" src="https://img.shields.io/badge/Crowdin-263238?style=for-the-badge&logo=crowdin"/></a>
+  <a href="https://github.com/pernylrtom/UN1CA/blob/Un1ca/LICENSE"><img loading="lazy" src="https://img.shields.io/github/license/pernylrtom/UN1CA?style=for-the-badge&logo=github"/></a>
+  <a href="https://github.com/pernylrtom/UN1CA/commits/Un1ca"><img loading="lazy" src="https://img.shields.io/github/last-commit/pernylrtom/UN1CA/Un1ca?style=for-the-badge"/></a>
+  <a href="https://github.com/pernylrtom/UN1CA/stargazers"><img loading="lazy" src="https://img.shields.io/github/stars/pernylrtom/UN1CA?style=for-the-badge"/></a>
 </p>
-<p align="center">UN1CA <i>(/ˈu.ni.ka/)</i> is a work-in-progress custom firmware for Samsung Galaxy devices.</p>
+<p align="center">UN1CA <i>(/ˈu.ni.ka/)</i> — custom firmware for <b>Samsung Galaxy S21 FE 5G (Exynos 2100, r9s / SM-G990E)</b> on <b>One UI 8.0 / Android 16</b>.</p>
 
 <p align="center">
   <a href="https://github.com/salvogiangri/UN1CA/discussions">🚀 Discussions</a>
@@ -17,92 +15,71 @@
 </p>
 
 # What is UN1CA?
+
 UN1CA is a work-in-progress custom firmware for Samsung Galaxy devices, designed to provide a refined, optimized and more rich One UI experience.
-It is based on the latest and greatest iteration of Samsung's UX and it integrates numerous improvements, optimizations and exclusive features.
 
-The UN1CA build system automatically builds the required tools, downloads and extracts firmware components, applies the required patches and generates a flashable zip for the target device.
+This fork (`pernylrtom/UN1CA`, branch `Un1ca`) contains the complete **r9s / SM-G990E** build:
 
-The goal is to deliver a fast, smooth and modern UX while offering additional tools, modifications and system‑level enhancements tailored for power users.
+| Component | Version | Notes |
+|-----------|---------|-------|
+| Base firmware | G990EXXSPHZL1 (One UI 8.0, Nov 2026 patch) | Samsung ODIN |
+| Kernel | Floppy v2.0.0 (BakaSU + SUSFS, Linux 5.10) | Root via KernelSU |
+| Companion | FloppyCompanion v1.1.1 (WebUI, 25+ Apex toggles) | Embedded in zip |
+| GPU driver | Vulkan Mali-G78 r49p1 | Exynos_Valhall_GPUDriver |
+| Recovery | OrangeFox R12.0 (unofficial) | Embedded in recovery partition |
+| APEX mods | 30+ system-level mods | `target/r9s/mods/` |
+| Signing | `aosp_testkey` (unsigned zip available) | Local keys |
 
-Any form of contribution, suggestions, bug report or feature request for the project will be welcome.
+## Quick start — build
 
-# Features
-### Core features:
-- Based on the latest stable Galaxy S22 firmware
-- EROFS powered
-- Galaxy S25 wallpapers/sounds included
-- Galaxy AI support
-  - Audio eraser
-  - Browsing assist
-  - Call assist
-  - Drawing assist
-  - Interpreter
-  - Note assist
-  - Now brief
-  - Photo assist
-  - Semantic search
-  - Transcript assist
-  - Writing assist
-- High end animations
-- Native/live blur support
-- AOD clock transition support
-- Adaptive color tone support
-- Adaptive refresh rate support
-- Extra brightness support
-- Picture remaster support
-- Object, shadow and reflection eraser support
-- Image clipper support
-- Multi user support
-- Samsung DeX support*
-- Camera privacy toggle support
-- Debloated from useless system services/additional apps
-- Dual Messenger available for all apps
-- Custom FlipFont fonts support
-- Outdoor mode support
-- Auto PIN confirm with 4 digits
-- [BluetoothLibraryPatcher](https://github.com/3arthur6/BluetoothLibraryPatcher) integrated
-- [KnoxPatch](https://github.com/salvogiangri/KnoxPatch) integrated
-- Extra CSC features enabled (Call recording, Hiya, Network speed in status bar, AltZLife)
+```bash
+# Clone the fork
+git clone https://github.com/pernylrtom/UN1CA.git -b Un1ca
+cd UN1CA
 
-\* DeX via HDMI not available for devices without USB-C DP support
+# Source the environment
+source buildenv.sh r9s
 
-### UN1CA-exclusive features:
-- Integrated OTA updates app
-- Native/live blur toggle
-- One UI Home animations option
-- Vulkan renderer toggle
-- Key attestation spoof ([TrickyStore](https://github.com/5ec1cff/TrickyStore)) options*
-- Play Integrity Fix integrated
-- Ability to hide installed apps ([Hide My Applist](https://github.com/Dr-TSNG/Hide-My-Applist))
-- Ability to hide developer options
-- Allow app downgrade toggle
-- Allow installing apps with old targetSdk toggle
-- Allow secure screenshot toggle
-- Screenshot/screen recording detection toggle
-- Unlimited backup storage on Google Photos
-- Games FPS unlock toggle
+# Run the build (firmware AP tar.md5 required)
+./build_unica_floppy_r9s.sh --firmware /path/to/G990EXXSPHZL1.zip
+```
 
-\* Requires a valid keybox
+### Required external assets (set via `--*` flags or env vars in `config/build.conf`)
 
-# Licensing
-This project is licensed under the terms of the [GNU General Public License v3.0](LICENSE). External dependencies might be distributed under a different license, such as:
-- [android-tools](https://github.com/nmeum/android-tools), licensed under the [Apache License 2.0](https://github.com/nmeum/android-tools/blob/master/LICENSE)
-- [apktool](https://github.com/iBotPeaches/Apktool), licensed under the [Apache License 2.0](https://github.com/iBotPeaches/Apktool/blob/master/LICENSE.md)
-- [erofs-utils](https://github.com/sekaiacg/erofs-utils/), dual license ([GPL-2.0](https://github.com/sekaiacg/erofs-utils/blob/dev/LICENSES/GPL-2.0), [Apache-2.0](https://github.com/sekaiacg/erofs-utils/blob/dev/LICENSES/Apache-2.0))
-- [img2sdat](https://github.com/xpirt/img2sdat), licensed under the [MIT License](https://github.com/xpirt/img2sdat/blob/master/LICENSE)
-- [platform_build](https://android.googlesource.com/platform/build/) (ext4_utils, f2fs_utils, signapk), licensed under the [Apache License 2.0](https://source.android.com/docs/setup/about/licenses)
+| Asset | Default path | CLI flag |
+|-------|-------------|----------|
+| Samsung firmware AP tar.md5 | *(required)* | `--firmware` |
+| Floppy kernel zip v2.0.0 | `~/Downloads/.../Floppy_v2.0.0-BakaSU-SUSFS-exynos2100-...zip` | `--floppy-zip` |
+| Vulkan driver r49p1 | `~/Documents/Exynos_Valhall_GPUDriver-r49p1-....zip` | `--vulkan-zip` |
+| OrangeFox R12.0 | `~/Documents/OrangeFox-R12.0_3_A12-Unofficial-r9s.zip` | `--recovery-zip` |
+| FloppyCompanion v1.1.1 | *(optional)* | `--companion-zip` |
+| Output zip | `out/UN1CA_r9s_apex_YYYYMMDD.zip` | `--output` |
 
-# Contributors
-<a href="https://github.com/salvogiangri/UN1CA/graphs/contributors"><img loading="lazy" src="https://contrib.rocks/image?repo=salvogiangri/UN1CA"/></a>
+Configuration is loaded from `config/build.conf` and can be overridden via environment variables (e.g. `UNICA_FLOPPY_ZIP=...`).
 
-# Credits
-A special thanks goes to the following for their invaluable contributions in no particular order:
-- **[ShaDisNX255](https://github.com/ShaDisNX255)** for his help, time and for his [NcX ROM](https://github.com/ShaDisNX255/NcX_Stock) which inspired this project
-- **[DavidArsene](https://github.com/DavidArsene)** for his help and time
-- **[paulowesll](https://github.com/paulowesll)** for his help and support
-- **[Simon1511](https://github.com/Simon1511)** for his support and some of the device-specific patches
-- **[ananjaser1211](https://github.com/ananjaser1211)** for troubleshooting and his time
-- **[Fede2782](https://github.com/Fede2782)** for his contributions and help with Exynos/MTK support
-- **[iDrinkCoffee](https://github.com/iDrinkCoffee-TG)** and **[RisenID](https://github.com/RisenID)** for their support
-- **[LineageOS Team](https://www.lineageos.org/)** for their original [OTA updater implementation](https://github.com/LineageOS/android_packages_apps_Updater)
-- *All the UN1CA project forks, contributors, testers and users ❤️*
+## Flashing
+
+1. **Unlock bootloader** (required).
+2. Boot into **OrangeFox Recovery**.
+3. Install → select the UN1CA zip → swipe to flash.
+4. **Wipe data recommended** on first boot.
+5. After boot: open **KernelSU Manager → WebUI** to manage root and Apex toggles.
+6. FloppyCompanion is embedded; also flashable separately from `FloppyCompanion.zip`.
+
+## ⚠️ Warnings
+
+- **Bootloader must be unlocked** before flashing.
+- **Knox e-fuse is already burnt** — Samsung Pay, Wallet, Secure Folder will not work.
+- **Anti-rollback bit 25** is set after flashing — you **cannot downgrade** to an older firmware.
+- Zip is signed with **testkey**, not the official Samsung key.
+- No physical device testing available — first boot is at your own risk.
+
+## Repository
+
+- Fork: https://github.com/pernylrtom/UN1CA (branch `Un1ca`)
+- Upstream: https://github.com/salvogiangri/UN1CA (branch `sixteen`)
+- CI: `.github/workflows/build-un1ca-r9s.yml` (manual self-hosted run required)
+
+## Licensing
+
+GPL-3.0-or-later. See `LICENSE`. External dependencies may be under different licenses (see upstream README).
