@@ -1,0 +1,6 @@
+# Vulkan driver files will be copied from /home/poly/Documents/Exynos_Valhall_GPUDriver-r49p1-cc2da1b-v1.0.0-1.zip
+# Expected files:
+# system/vendor/lib64/hw/vulkan.mali.so
+# system/vendor/lib64/libgralloctypes.so
+# system/vendor/lib64/libcxx.so
+# system/vendor/lib64/compat_opencl/libOCLc.2100.so

@@ -1,0 +1,8 @@
+# NeuralBoost NPU Engine - Exynos 2100 NPU acceleration
+service neuralboostd /system/bin/sh /system/etc/init/neuralboost_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start neuralboostd

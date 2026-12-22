@@ -1,0 +1,14 @@
+# App Locker - lock individual applications
+service applockerd /system/bin/sh /system/etc/init/applocker_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start applockerd
+
+on property:sys.applocker.enabled=1
+    start applockerd
+
+on property:sys.applocker.enabled=0
+    stop applockerd

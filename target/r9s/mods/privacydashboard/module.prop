@@ -1,0 +1,4 @@
+id=privacydashboard
+name=Privacy Dashboard
+author=UN1CA-Apex (ported from Android 12+ / Pixel)
+description=Privacy Dashboard - view which apps accessed your location, camera, microphone, and sensors in the last 24 hours. Real-time permission monitoring.

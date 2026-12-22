@@ -1,0 +1,4 @@
+id=batterylimit
+name=Battery Limit Guardian
+author=UN1CA-Apex
+description=Battery Limit: charge limiter (80/90/100%) to extend battery lifespan, charging curve optimization, and discharge profiling.

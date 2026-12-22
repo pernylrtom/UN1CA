@@ -281,9 +281,30 @@ ADD_TO_WORK_DIR()
         if [ ! -d "$SOURCE_FILE" ]; then
             mkdir -p "$(dirname "$TARGET_FILE")"
         else
+            # cp cannot overwrite a file with a directory, even with
+            # --remove-destination, when the conflict is nested inside the
+            # recursive copy (e.g. source/lib/modules is a dir but
+            # target/lib/modules is a file). Pre-emptively remove every
+            # destination file whose relative path corresponds to a directory
+            # in the source tree, so cp succeeds.
+            while IFS= read -r -d '' src_dir; do
+                local rel="${src_dir#"$SOURCE_FILE"}"
+                rel="${rel#/}"
+                local tgt_path="$TARGET_FILE/$rel"
+                # Symlinks (even to directories) must also be removed before
+                # copying a real directory over them. [ -d ] returns true for
+                # symlinks pointing to directories, so check [ -L ] explicitly.
+                if [ -L "$tgt_path" ] || { [ -e "$tgt_path" ] && [ ! -d "$tgt_path" ]; }; then
+                    rm -f "$tgt_path"
+                fi
+            done < <(find "$SOURCE_FILE" -type d -print0)
             mkdir -p "$TARGET_FILE"
         fi
-        EVAL "cp -a -T \"$SOURCE_FILE\" \"$TARGET_FILE\"" || exit 1
+        # --remove-destination: rm each destination before copying, so a
+        # directory in the source can overwrite a file in the target (and
+        # vice versa). Without it cp fails with "cannot overwrite
+        # non-directory ... with directory ...".
+        EVAL "cp -a --remove-destination -T \"$SOURCE_FILE\" \"$TARGET_FILE\"" || exit 1
     fi
 
     local ENTRY="${TARGET_FILE//$WORK_DIR\//}"

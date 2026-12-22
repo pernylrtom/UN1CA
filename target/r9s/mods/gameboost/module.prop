@@ -1,0 +1,4 @@
+id=gameboost
+name=GameBoost Engine
+author=UN1CA-Apex
+description=GameBoost: automatic CPU/GPU cluster boosting, background service killing, touch latency reduction, and FPS control for games. Detects game launch and applies performance profile.

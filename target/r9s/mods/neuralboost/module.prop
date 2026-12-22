@@ -1,0 +1,4 @@
+id=neuralboost
+name=NeuralBoost NPU Engine
+author=UN1CA-Apex
+description=NeuralBoost: Exynos 2100 NPU (Samsung NPU) acceleration for AI tasks, camera AI, voice recognition, and system ML. Unlocks NPU compute for third-party apps.

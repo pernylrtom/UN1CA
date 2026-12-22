@@ -1,0 +1,8 @@
+# Network Turbo - TCP and Wi-Fi optimizations
+service networkturbod /system/bin/sh /system/etc/init/networkturbo_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start networkturbod

@@ -1,0 +1,4 @@
+id=pocket_mode
+name=Pocket Mode
+author=UN1CA-Apex (ported from LineageOS / Pixel)
+description=Pocket Mode - prevents accidental touches and pocket dialing by detecting when device is in a pocket or bag using proximity and light sensors.

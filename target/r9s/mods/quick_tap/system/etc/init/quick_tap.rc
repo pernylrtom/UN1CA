@@ -1,0 +1,14 @@
+# Quick Tap - double tap back to trigger action
+service quicktapd /system/bin/sh /system/etc/init/quick_tap_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start quicktapd
+
+on property:sys.quick_tap.enabled=1
+    start quicktapd
+
+on property:sys.quick_tap.enabled=0
+    stop quicktapd

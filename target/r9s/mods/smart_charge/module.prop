@@ -1,0 +1,4 @@
+id=smart_charge
+name=Smart Charging
+author=UN1CA-Apex (ported from Pixel / OnePlus)
+description=Smart Charging - learns your charging schedule and slows charging overnight, reaching 100% just before you wake up. Extends battery lifespan.

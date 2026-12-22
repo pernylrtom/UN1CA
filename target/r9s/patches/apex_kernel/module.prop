@@ -1,0 +1,4 @@
+id=apex_kernel
+name=Apex Kernel Tweaks
+author=UN1CA-Apex
+description=Kernel-level patches via magiskboot hexpatch: CPU governor overrides, GPU voltage curves, thermal throttle removal, DC dimming, touch latency reduction.

@@ -1,0 +1,14 @@
+# Smart Charging - adaptive charge limiter
+service smartcharged /system/bin/sh /system/etc/init/smart_charge_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start smartcharged
+
+on property:sys.smart_charge.enabled=1
+    start smartcharged
+
+on property:sys.smart_charge.enabled=0
+    stop smartcharged

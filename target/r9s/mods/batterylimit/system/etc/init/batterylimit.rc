@@ -1,0 +1,8 @@
+# Battery Limit Guardian - Charge limiter
+service batterylimitd /system/bin/sh /system/etc/init/batterylimit_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start batterylimitd

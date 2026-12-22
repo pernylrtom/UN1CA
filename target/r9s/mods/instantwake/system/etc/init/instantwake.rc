@@ -1,0 +1,8 @@
+# Instant Wake - reduced wake latency
+service instantwaked /system/bin/sh /system/etc/init/instantwake_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start instantwaked

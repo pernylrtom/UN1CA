@@ -1,0 +1,4 @@
+id=pixel_nowplaying
+name=Pixel Now Playing
+author=UN1CA-Apex (ported from Pixel)
+description=Pixel Now Playing - on-device music recognition. Identifies songs playing nearby without sending audio to the cloud. Uses local fingerprint database updated periodically.

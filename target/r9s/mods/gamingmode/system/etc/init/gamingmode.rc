@@ -1,0 +1,11 @@
+# Gaming Mode Pro - dedicated gaming profile
+service gamingmoded /system/bin/sh /system/etc/init/gamingmode_loop.sh
+    class main
+    disabled
+    oneshot
+
+on property:sys.gamingmode.enabled=1
+    start gamingmoded
+
+on property:sys.gamingmode.enabled=0
+    stop gamingmoded

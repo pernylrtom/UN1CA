@@ -1,0 +1,60 @@
+name: Telegram CI notify
+
+# Sends a Telegram message when the "CI" workflow completes.
+# Requires repo secrets TG_BOT_TOKEN and TG_CHAT_ID; silently skips without them.
+# This file only triggers if it is present on the repository's default branch.
+
+on:
+  workflow_run:
+    workflows: ["CI"] # add "Update prebuilt blobs" here if daily blob updates should notify too
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - id: tg
+        name: Check Telegram secrets
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          if [ -n "${TG_BOT_TOKEN:-}" ] && [ -n "${TG_CHAT_ID:-}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Telegram::TG_BOT_TOKEN/TG_CHAT_ID secrets not set, skipping notification"
+          fi
+
+      - name: Send Telegram status
+        if: steps.tg.outputs.enabled == 'true'
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          COMMIT_MSG: ${{ github.event.workflow_run.head_commit.message }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          case "$CONCLUSION" in
+            success)   EMOJI="✅"; WORD="успех" ;;
+            failure)   EMOJI="❌"; WORD="падение" ;;
+            cancelled) EMOJI="⚪"; WORD="отменено" ;;
+            *)         EMOJI="ℹ️"; WORD="$CONCLUSION" ;;
+          esac
+          SHORT_SHA="${SHA:0:7}"
+          FIRST_LINE="$(printf '%s' "$COMMIT_MSG" | head -n 1 | cut -c1-120)"
+          MSG="$(printf '%s CI: %s\nРепозиторий: %s\nWorkflow: %s\nВетка: %s\nКоммит: %s %s\nЗапуск: %s\n%s' \
+            "$EMOJI" "$WORD" "$REPO" "$WORKFLOW" "$BRANCH" "$SHORT_SHA" "$FIRST_LINE" "$ACTOR" "$RUN_URL")"
+          jq -cn --arg chat_id "$TG_CHAT_ID" --arg text "$MSG" \
+            '{chat_id: $chat_id, text: $text, disable_web_page_preview: true}' \
+            | curl -fsS -H 'Content-Type: application/json' --data-binary @- \
+                "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" >/dev/null

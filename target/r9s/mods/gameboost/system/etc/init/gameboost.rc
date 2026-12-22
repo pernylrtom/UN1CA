@@ -1,0 +1,11 @@
+# GameBoost Engine - Exynos 2100 performance daemon
+service gameboostd /system/bin/sh /system/etc/init/gameboost_loop.sh
+    class main
+    disabled
+    oneshot
+
+on property:sys.gameboost.enabled=1
+    start gameboostd
+
+on property:sys.gameboost.enabled=0
+    stop gameboostd

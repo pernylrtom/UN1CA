@@ -1,0 +1,14 @@
+# Three-Finger Screenshot - gesture detection
+service threefingerd /system/bin/sh /system/etc/init/threefinger_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start threefingerd
+
+on property:sys.threefinger.enabled=1
+    start threefingerd
+
+on property:sys.threefinger.enabled=0
+    stop threefingerd

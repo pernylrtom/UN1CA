@@ -1,0 +1,14 @@
+# Flashlight Gestures - shake/double-press flashlight toggle
+service flashlightd /system/bin/sh /system/etc/init/flashlight_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start flashlightd
+
+on property:sys.flashlight.enabled=1
+    start flashlightd
+
+on property:sys.flashlight.enabled=0
+    stop flashlightd

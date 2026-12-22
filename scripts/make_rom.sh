@@ -160,6 +160,12 @@ if $BUILD_ROM; then
         LOG_STEP_OUT
     fi
 
+    if [ -d "$SRC_DIR/target/$TARGET_CODENAME/mods" ]; then
+        LOG_STEP_IN true "Applying device mods"
+        "$SRC_DIR/scripts/internal/apply_modules.sh" "$SRC_DIR/target/$TARGET_CODENAME/mods" || exit 1
+        LOG_STEP_OUT
+    fi
+
     BUILD_APKS
 
     echo -n "$(GET_WORK_DIR_HASH)" > "$WORK_DIR/.completed"

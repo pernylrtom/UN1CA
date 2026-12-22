@@ -1,0 +1,14 @@
+# Adaptive Connectivity - smart 5G/LTE/Wi-Fi switching
+service adaptiveconnd /system/bin/sh /system/etc/init/adaptive_conn_loop.sh
+    class main
+    disabled
+    oneshot
+
+on boot
+    start adaptiveconnd
+
+on property:sys.adaptive_conn.enabled=1
+    start adaptiveconnd
+
+on property:sys.adaptive_conn.enabled=0
+    stop adaptiveconnd
