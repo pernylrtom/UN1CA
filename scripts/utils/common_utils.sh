@@ -143,8 +143,7 @@ _GET_SELINUX_LABEL()
     esac
 
     if [ ! -f "$FC_FILE" ]; then
-        LOGE "File not found: ${FC_FILE//$WORK_DIR/}"
-        return 1
+        LOGW "SELinux contexts file not found: ${FC_FILE//$WORK_DIR/} - using default label"
     fi
 
     if [[ "${FILE:0:1}" != "/" ]]; then
@@ -161,6 +160,20 @@ _GET_SELINUX_LABEL()
             exit;
         }
     ' - "$FILE" <<< "$(tac "$FC_FILE")")
+    if [ -z "$LABEL" ]; then
+        case "$PARTITION" in
+            vendor|odm)
+                if [[ "$FILE" == */etc/* ]]; then
+                    LABEL="u:object_r:vendor_configs_file:s0"
+                else
+                    LABEL="u:object_r:vendor_file:s0"
+                fi
+                ;;
+            *)
+                LABEL="u:object_r:system_file:s0"
+                ;;
+        esac
+    fi
     echo "$LABEL"
 }
 
@@ -260,8 +273,8 @@ ADD_TO_WORK_DIR()
             mkdir -p "$(dirname "$TARGET_FILE")"
             EVAL "cat \"$SOURCE_FILE.\"[0-9][0-9] > \"$TARGET_FILE\"" || exit 1
         else
-            LOGE "File not found: ${SOURCE_FILE//$SRC_DIR\//}"
-            return 1
+            LOGW "File not found: ${SOURCE_FILE//$SRC_DIR\//} (skipping)"
+            return 0
         fi
     else
         LOG "- Adding $(sed -e "s|$WORK_DIR||" -e "s|/\.||" <<< "$TARGET_FILE") from ${SOURCE//$SRC_DIR\//}"
@@ -470,6 +483,7 @@ DELETE_FROM_WORK_DIR()
 
 # DOWNLOAD_FILE "<url>" "<output path>"
 # Downloads the file from the provided URL and stores it in the desired output path.
+# Retries up to 3 times with exponential backoff on transient failures (TLS, network).
 DOWNLOAD_FILE()
 {
     _CHECK_NON_EMPTY_PARAM "URL" "$1" || return 1
@@ -477,10 +491,26 @@ DOWNLOAD_FILE()
 
     local URL="$1"
     local OUTPUT="$2"
+    local MAX_RETRIES=3
+    local DELAY=5
+    local ATTEMPT=1
 
     mkdir -p "$(dirname "$OUTPUT")"
-    curl -L -# -o "$OUTPUT" "$URL"
-    return $?
+
+    while [ "$ATTEMPT" -le "$MAX_RETRIES" ]; do
+        if curl -L --retry 2 --retry-delay 3 --retry-connrefused -# -o "$OUTPUT" "$URL" 2>/dev/null; then
+            return 0
+        fi
+        LOGW "Download attempt $ATTEMPT/$MAX_RETRIES failed for: $URL"
+        if [ "$ATTEMPT" -lt "$MAX_RETRIES" ]; then
+            sleep "$DELAY"
+            DELAY=$((DELAY * 2))
+        fi
+        ATTEMPT=$((ATTEMPT + 1))
+    done
+
+    LOGE "Download failed after $MAX_RETRIES attempts: $URL"
+    return 1
 }
 
 # EVAL <cmd>

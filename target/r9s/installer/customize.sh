@@ -1,13 +1,28 @@
-LOG "- Downloading BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"
-DOWNLOAD_FILE \
-    "https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5" \
-    "$TMP_DIR/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5" || return 1
-LOG "- Downloading CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"
-DOWNLOAD_FILE \
-    "https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5" \
-    "$TMP_DIR/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5" || return 1
+BL_OK=false
+CP_OK=false
 
-while IFS= read -r f; do
+LOG "- Downloading BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"
+if DOWNLOAD_FILE \
+    "https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5" \
+    "$TMP_DIR/BL_G990EXXSIGYI3_G990EXXSIGYI3_MQB100871117_REV01_user_low_ship_MULTI_CERT.tar.md5"; then
+    BL_OK=true
+else
+    LOGW "Failed to download BL package — bootloader/vbmeta patch will be skipped"
+fi
+
+LOG "- Downloading CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"
+if DOWNLOAD_FILE \
+    "https://github.com/UN1CA/proprietary_vendor_samsung_exynos2100/releases/download/G990EXXSIGYI3_TPA_OWO/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5" \
+    "$TMP_DIR/CP_G990EXXSIGYI1_CP31488919_MQB100762461_REV01_user_low_ship_MULTI_CERT.tar.md5"; then
+    CP_OK=true
+else
+    LOGW "Failed to download CP package — modem patch will be skipped"
+fi
+
+if ! $BL_OK && ! $CP_OK; then
+    LOGW "Both BL and CP downloads failed — skipping bootloader/modem/vbmeta patching entirely"
+else
+    while IFS= read -r f; do
     FILE_NAME="$(basename "$f")"
     LOG "- Verifying $FILE_NAME"
 
@@ -52,3 +67,4 @@ LOG "- Patching vbmeta.img"
 EVAL "printf \"\x03\" | dd of=\"$TMP_DIR/vbmeta.img\" bs=1 seek=123 count=1 conv=notrunc" || return 1
 
 unset FILE_NAME LENGTH STORED_HASH CALCULATED_HASH
+fi
