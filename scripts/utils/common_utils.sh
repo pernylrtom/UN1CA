@@ -288,7 +288,11 @@ ADD_TO_WORK_DIR()
             fi
             mkdir -p "$TARGET_FILE"
         fi
-        EVAL "cp -a -T \"$SOURCE_FILE\" \"$TARGET_FILE\"" || exit 1
+        # --remove-destination: rm each destination before copying, so a
+        # directory in the source can overwrite a file in the target (and
+        # vice versa). Without it cp fails with "cannot overwrite
+        # non-directory ... with directory ...".
+        EVAL "cp -a --remove-destination -T \"$SOURCE_FILE\" \"$TARGET_FILE\"" || exit 1
     fi
 
     local ENTRY="${TARGET_FILE//$WORK_DIR\//}"
