@@ -281,11 +281,20 @@ ADD_TO_WORK_DIR()
         if [ ! -d "$SOURCE_FILE" ]; then
             mkdir -p "$(dirname "$TARGET_FILE")"
         else
-            # If target exists as a non-directory (file/symlink) but source is a
-            # directory, remove the target so cp can overwrite it with a directory.
-            if [ -e "$TARGET_FILE" ] && [ ! -d "$TARGET_FILE" ]; then
-                rm -f "$TARGET_FILE"
-            fi
+            # cp cannot overwrite a file with a directory, even with
+            # --remove-destination, when the conflict is nested inside the
+            # recursive copy (e.g. source/lib/modules is a dir but
+            # target/lib/modules is a file). Pre-emptively remove every
+            # destination file whose relative path corresponds to a directory
+            # in the source tree, so cp succeeds.
+            while IFS= read -r -d '' src_dir; do
+                local rel="${src_dir#"$SOURCE_FILE"}"
+                rel="${rel#/}"
+                local tgt_path="$TARGET_FILE/$rel"
+                if [ -e "$tgt_path" ] && [ ! -d "$tgt_path" ]; then
+                    rm -f "$tgt_path"
+                fi
+            done < <(find "$SOURCE_FILE" -type d -print0)
             mkdir -p "$TARGET_FILE"
         fi
         # --remove-destination: rm each destination before copying, so a
