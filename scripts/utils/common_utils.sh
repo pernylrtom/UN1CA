@@ -281,6 +281,11 @@ ADD_TO_WORK_DIR()
         if [ ! -d "$SOURCE_FILE" ]; then
             mkdir -p "$(dirname "$TARGET_FILE")"
         else
+            # If target exists as a non-directory (file/symlink) but source is a
+            # directory, remove the target so cp can overwrite it with a directory.
+            if [ -e "$TARGET_FILE" ] && [ ! -d "$TARGET_FILE" ]; then
+                rm -f "$TARGET_FILE"
+            fi
             mkdir -p "$TARGET_FILE"
         fi
         EVAL "cp -a -T \"$SOURCE_FILE\" \"$TARGET_FILE\"" || exit 1
